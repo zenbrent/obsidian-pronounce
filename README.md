@@ -38,6 +38,10 @@ quality note below for iOS); **Android is currently unsupported** — see
     regardless of context. Both the short code (`sv`) and the full BCP-47
     code (`sv-SE`) work — `~sked:sv~` and `~sked:sv-SE~` both call the
     Swedish voice.
+  - `~!mot~` (or `~!bonjour:fr~`) → **button only**: the `🔊` appears but the
+    word itself is not shown. Useful when the word is already on the page,
+    e.g. on a flashcard where the term is styled with HTML or sits on its own
+    line, and repeating it would just be noise.
   - Native Markdown `~~strikethrough~~` is never affected — the parser
     ignores a doubled-up delimiter.
   - The delimiter (`~` by default) is a single configurable character in
@@ -161,6 +165,7 @@ Add `LouisVct/obsidian-pronounce` in the
 npm install
 npm run dev    # esbuild in watch mode
 npm run build  # type-check + production build
+npm test       # unit tests for the trigger parser (Node 22.18+)
 ```
 
 Symlink or copy the repo into a test vault's
@@ -177,6 +182,7 @@ obsidian-pronounce/
 │   ├── main.ts           # Entry point: commands, status bar, language cascade
 │   ├── settings.ts       # Settings tab, persistence, language list
 │   ├── ttsService.ts     # Wrapper around window.speechSynthesis
+│   ├── trigger.ts        # Parser for the inline `~word:lang~` trigger (no Obsidian imports)
 │   └── inlineWidget.ts   # Reading-mode processor + Live Preview (CodeMirror 6) widget
 └── styles.css            # Speaker button + status bar styling (theme-aware)
 ```

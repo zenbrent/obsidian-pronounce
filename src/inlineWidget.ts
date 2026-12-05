@@ -5,53 +5,10 @@ import { syntaxTree } from "@codemirror/language";
 import { RangeSetBuilder, EditorState } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import type PronouncePlugin from "./main";
+import { findTriggerMatches } from "./trigger";
 
-export interface TriggerMatch {
-	full: string;
-	word: string;
-	lang?: string;
-	start: number;
-	end: number;
-}
-
-function escapeRegex(char: string): string {
-	return char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * Builds a regex matching `~word~` or `~word:lang~` (lang may also be
- * separated with `|`). A negative lookbehind/lookahead around the delimiter
- * guards against Obsidian's native `~~strikethrough~~` when the delimiter is
- * `~`, and more generally against a doubled-up delimiter of any kind.
- */
-export function buildTriggerRegex(triggerChar: string): RegExp {
-	const t = escapeRegex(triggerChar);
-	// Any char but the delimiter, a lang separator, or a newline.
-	const wordChar = `(?:(?!${t})[^:|\\n])`;
-	return new RegExp(
-		`(?<!${t})${t}(${wordChar}+?)(?:[:|]([A-Za-z]{2}(?:-[A-Za-z]{2})?))?${t}(?!${t})`,
-		"gu"
-	);
-}
-
-export function findTriggerMatches(text: string, triggerChar: string): TriggerMatch[] {
-	if (!triggerChar) return [];
-	const regex = buildTriggerRegex(triggerChar);
-	const matches: TriggerMatch[] = [];
-	let m: RegExpExecArray | null;
-	while ((m = regex.exec(text)) !== null) {
-		matches.push({
-			full: m[0],
-			word: m[1],
-			lang: m[2]?.toLowerCase(),
-			start: m.index,
-			end: m.index + m[0].length,
-		});
-		// Avoid an infinite loop on zero-length matches.
-		if (m.index === regex.lastIndex) regex.lastIndex++;
-	}
-	return matches;
-}
+export { buildTriggerRegex, findTriggerMatches } from "./trigger";
+export type { TriggerMatch } from "./trigger";
 
 export function createPronounceButton(
 	plugin: PronouncePlugin,
@@ -73,7 +30,10 @@ export function createPronounceButton(
 	return btn;
 }
 
-/** Reading mode: walks rendered text nodes and swaps `~word:lang~` for `word 🔊`. */
+/**
+ * Reading mode: walks rendered text nodes and swaps `~word:lang~` for `word 🔊`
+ * (or just `🔊` for the button-only form `~!word:lang~`).
+ */
 export function registerReadingModeProcessor(plugin: PronouncePlugin): void {
 	plugin.registerMarkdownPostProcessor((el, ctx) => {
 		const triggerChar = plugin.settings.triggerChar;
@@ -102,7 +62,7 @@ export function registerReadingModeProcessor(plugin: PronouncePlugin): void {
 			let cursor = 0;
 			for (const match of matches) {
 				if (match.start > cursor) frag.appendText(text.slice(cursor, match.start));
-				frag.appendText(match.word);
+				if (!match.hideWord) frag.appendText(match.word);
 				frag.appendChild(createPronounceButton(plugin, match.word, match.lang, ctx.sourcePath));
 				cursor = match.end;
 			}
@@ -117,18 +77,24 @@ class PronounceWidget extends WidgetType {
 		private plugin: PronouncePlugin,
 		private word: string,
 		private lang: string | undefined,
-		private sourcePath: string | undefined
+		private sourcePath: string | undefined,
+		private hideWord: boolean
 	) {
 		super();
 	}
 
 	eq(other: PronounceWidget): boolean {
-		return other.word === this.word && other.lang === this.lang && other.sourcePath === this.sourcePath;
+		return (
+			other.word === this.word &&
+			other.lang === this.lang &&
+			other.sourcePath === this.sourcePath &&
+			other.hideWord === this.hideWord
+		);
 	}
 
 	toDOM(): HTMLElement {
 		const span = createSpan({ cls: "pronounce-inline" });
-		span.appendText(this.word);
+		if (!this.hideWord) span.appendText(this.word);
 		span.appendChild(createPronounceButton(this.plugin, this.word, this.lang, this.sourcePath));
 		return span;
 	}
@@ -171,7 +137,7 @@ function buildDecorations(view: EditorView, plugin: PronouncePlugin): Decoration
 				matchStart,
 				matchEnd,
 				Decoration.replace({
-					widget: new PronounceWidget(plugin, match.word, match.lang, sourcePath),
+					widget: new PronounceWidget(plugin, match.word, match.lang, sourcePath, match.hideWord),
 				})
 			);
 		}
