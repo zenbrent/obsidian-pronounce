@@ -1,10 +1,12 @@
 // Unit tests for the inline trigger parser. Run with `npm test` (Node 22.18+,
 // which loads the TypeScript source directly).
-import test from "node:test";
-import assert from "node:assert/strict";
-import { findTriggerMatches } from "../src/trigger.ts";
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { findTriggerMatches, type TriggerMatch } from "../src/trigger.ts";
 
-const parse = (text, char = "~") =>
+type Parsed = Pick<TriggerMatch, "word" | "lang" | "hideWord">;
+
+const parse = (text: string, char = "~"): Parsed[] =>
 	findTriggerMatches(text, char).map(({ word, lang, hideWord }) => ({ word, lang, hideWord }));
 
 test("~word~ matches with no language", () => {

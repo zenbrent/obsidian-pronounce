@@ -1,7 +1,8 @@
 import { Editor, Menu, Notice, Plugin, TFile } from "obsidian";
 import { DEFAULT_SETTINGS, findLanguage, LANGUAGES, PronounceSettings, PronounceSettingTab } from "./settings";
 import { TtsService } from "./ttsService";
-import { createPronounceViewPlugin, findTriggerMatches, registerReadingModeProcessor } from "./inlineWidget";
+import { createPronounceViewPlugin, registerReadingModeProcessor } from "./inlineWidget";
+import { findTriggerMatches } from "./trigger";
 
 /** Pause between words when reading a whole note, in milliseconds. */
 const READ_NOTE_PAUSE_MS = 350;

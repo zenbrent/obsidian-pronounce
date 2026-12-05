@@ -7,9 +7,6 @@ import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetTy
 import type PronouncePlugin from "./main";
 import { findTriggerMatches } from "./trigger";
 
-export { buildTriggerRegex, findTriggerMatches } from "./trigger";
-export type { TriggerMatch } from "./trigger";
-
 export function createPronounceButton(
 	plugin: PronouncePlugin,
 	word: string,
